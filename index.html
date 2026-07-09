@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulation: (De-)Plasmolyse der Zwiebelzelle</title>
+  <style>
+    :root{
+      --bg:#f6f4ef;
+      --card:#ffffff;
+      --ink:#1f2933;
+      --muted:#5f6b7a;
+      --accent:#7b3f98;
+      --accent-dark:#4e225f;
+      --blue:#2f6fbb;
+      --good:#137333;
+      --bad:#b3261e;
+      --warn:#9a6700;
+      --line:#d9dee7;
+      --soft:#f3eef7;
+      --wall:#7a4b36;
+      --proto:#cf5b9c;
+      --vac:#f7d7ea;
+      --solution:#dceeff;
+      --slide:#d7f0ff;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color:var(--ink);
+      background:linear-gradient(180deg,#fbfaf7 0%,var(--bg) 100%);
+      line-height:1.45;
+    }
+
+    header{
+      padding:30px 20px 20px;
+      text-align:center;
+      background:#fff;
+      border-bottom:1px solid var(--line);
+    }
+
+    header h1{
+      margin:0 0 8px;
+      font-size:clamp(1.55rem,3vw,2.5rem);
+      color:#2f1d3a;
+    }
+
+    header p{
+      margin:0 auto;
+      max-width:940px;
+      color:var(--muted);
+      font-size:1.03rem;
+    }
+
+    main{
+      max-width:1200px;
+      margin:0 auto;
+      padding:22px 16px 44px;
+      display:grid;
+      gap:18px;
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:0 8px 22px rgba(31,41,51,.06);
+      overflow:hidden;
+    }
+
+    .card h2{
+      margin:0;
+      padding:18px 20px 0;
+      font-size:1.25rem;
+      color:#2f1d3a;
+    }
+
+    .content{padding:16px 20px 20px}
+
+    .problem{
+      display:grid;
+      grid-template-columns: 130px 1fr;
+      gap:16px;
+      align-items:center;
+      background:linear-gradient(135deg,#f3eef7,#fff);
+      border:1px solid #e5d8ee;
+      border-radius:18px;
+      padding:16px;
+    }
+
+    @media (max-width:680px){
+      .problem{grid-template-columns:1fr}
+    }
+
+    .salad{
+      width:120px;
+      height:120px;
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 35% 25%, #9ad46b 0 13%, transparent 14%),
+        radial-gradient(circle at 55% 30%, #6dbb46 0 16%, transparent 17%),
+        radial-gradient(circle at 35% 55%, #79c653 0 17%, transparent 18%),
+        radial-gradient(circle at 62% 60%, #4e9f38 0 18%, transparent 19%),
+        radial-gradient(circle at 50% 50%, #d9f4bf 0 58%, #8a623d 59% 63%, transparent 64%);
+      margin:auto;
+      position:relative;
+    }
+    .salad::after{
+      content:"Dressing";
+      position:absolute;
+      right:-8px;
+      bottom:4px;
+      background:#fff3c4;
+      border:2px solid #d2a64c;
+      border-radius:999px;
+      padding:5px 8px;
+      font-size:.75rem;
+      font-weight:800;
+      transform:rotate(-10deg);
+    }
+
+    .notice{
+      background:#f3eef7;
+      border-left:5px solid var(--accent);
+      padding:12px 14px;
+      border-radius:10px;
+      color:#32213a;
+      margin-bottom:14px;
+    }
+
+    .hypothesisBox{
+      display:grid;
+      gap:8px;
+      margin-top:12px;
+    }
+
+    textarea{
+      width:100%;
+      min-height:76px;
+      resize:vertical;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 12px;
+      font-family:inherit;
+      font-size:1rem;
+      background:#fbfdff;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    .experiment{
+      display:grid;
+      gap:14px;
+    }
+
+    .materialTray{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap:10px;
+    }
+    @media (max-width:560px){
+      .materialTray{grid-template-columns:1fr}
+    }
+
+    .material{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      background:#fbfdff;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      min-height:74px;
+    }
+    .icon{
+      width:42px;
+      height:42px;
+      border-radius:12px;
+      display:grid;
+      place-items:center;
+      background:#f3eef7;
+      font-size:1.35rem;
+      flex:0 0 auto;
+    }
+
+    .prepArea{
+      border:1px dashed #b5bdca;
+      background:#f8fafc;
+      border-radius:18px;
+      padding:14px;
+    }
+
+    .slideModel{
+      width:100%;
+      max-width:520px;
+      margin:0 auto 12px;
+      height:210px;
+      position:relative;
+      display:grid;
+      place-items:center;
+    }
+
+    .slideGlass{
+      width:88%;
+      height:118px;
+      border-radius:18px;
+      border:3px solid #9bc5dc;
+      background:linear-gradient(135deg,rgba(215,240,255,.72),rgba(255,255,255,.45));
+      box-shadow: inset 0 0 18px rgba(60,100,130,.14);
+      position:relative;
+    }
+
+    .drop{
+      position:absolute;
+      width:128px;
+      height:86px;
+      border-radius:50%;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      background:rgba(126,190,232,.38);
+      border:2px solid rgba(47,111,187,.32);
+      display:grid;
+      place-items:center;
+      color:#244d79;
+      font-weight:800;
+      text-align:center;
+      font-size:.9rem;
+      opacity:.25;
+      transition:.35s;
+    }
+
+    .onionSkin{
+      position:absolute;
+      width:130px;
+      height:60px;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%) rotate(-5deg);
+      border-radius:22px 8px 22px 8px;
+      background:rgba(207,91,156,.32);
+      border:2px solid rgba(122,75,54,.45);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.45);
+      opacity:.2;
+      transition:.35s;
+    }
+
+    .coverSlip{
+      position:absolute;
+      width:155px;
+      height:96px;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%) rotate(7deg);
+      border-radius:8px;
+      border:2px solid rgba(83,125,155,.5);
+      background:rgba(255,255,255,.22);
+      opacity:.18;
+      transition:.35s;
+    }
+
+    .paper{
+      position:absolute;
+      right:10px;
+      top:52px;
+      width:70px;
+      height:82px;
+      border-radius:8px;
+      background:#fff;
+      border:1px solid #d2d6df;
+      transform:rotate(6deg);
+      opacity:.18;
+      transition:.35s;
+      display:grid;
+      place-items:center;
+      font-size:.72rem;
+      color:#6b7280;
+      font-weight:800;
+      text-align:center;
+    }
+
+    .pipette{
+      position:absolute;
+      left:18px;
+      top:32px;
+      width:92px;
+      height:15px;
+      background:#a9c7dc;
+      border-radius:10px;
+      transform:rotate(-25deg);
+      opacity:.18;
+      transition:.35s;
+    }
+    .pipette::after{
+      content:"";
+      position:absolute;
+      right:-25px;
+      top:4px;
+      border-left:30px solid #a9c7dc;
+      border-top:4px solid transparent;
+      border-bottom:4px solid transparent;
+    }
+
+    .step-drop .drop{opacity:1}
+    .step-skin .drop,.step-skin .onionSkin{opacity:1}
+    .step-cover .drop,.step-cover .onionSkin,.step-cover .coverSlip{opacity:1}
+    .step-salt .drop,.step-salt .onionSkin,.step-salt .coverSlip,.step-salt .pipette{opacity:1}
+    .step-pull .drop,.step-pull .onionSkin,.step-pull .coverSlip,.step-pull .pipette,.step-pull .paper{opacity:1}
+    .step-water .drop,.step-water .onionSkin,.step-water .coverSlip,.step-water .pipette,.step-water .paper{opacity:1}
+    .step-water .drop{background:rgba(170,220,255,.5)}
+
+    .stepList{
+      display:grid;
+      gap:9px;
+      margin:0;
+      padding:0;
+      list-style:none;
+      counter-reset: prep;
+    }
+
+    .stepList li{
+      counter-increment: prep;
+      border:1px solid var(--line);
+      border-radius:13px;
+      padding:10px 11px 10px 43px;
+      background:#fff;
+      position:relative;
+    }
+
+    .stepList li::before{
+      content:counter(prep);
+      position:absolute;
+      left:11px;
+      top:10px;
+      width:23px;
+      height:23px;
+      border-radius:50%;
+      background:#e9d8f1;
+      color:var(--accent-dark);
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      font-size:.82rem;
+    }
+
+    .stepList li.active{
+      border-color:#a875bb;
+      background:#f8f0fb;
+      box-shadow:0 0 0 3px rgba(123,63,152,.1);
+    }
+
+    .stepList li.done{
+      border-color:#b7dfc2;
+      background:#f2fbf4;
+    }
+
+    button{
+      cursor:pointer;
+      border:0;
+      border-radius:12px;
+      padding:11px 12px;
+      font-weight:800;
+      background:#edf2f7;
+      color:#1f2933;
+      transition:transform .08s ease, background .2s ease;
+    }
+    button:hover{transform:translateY(-1px)}
+    button:disabled{cursor:not-allowed;opacity:.55;transform:none}
+    button.primary{background:var(--accent); color:white}
+    button.secondary{background:#dbeafe; color:#173b7a}
+    button.reset{background:#f1f5f9}
+
+    .actionRow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:9px;
+      align-items:center;
+    }
+
+    .small{
+      color:var(--muted);
+      font-size:.92rem;
+    }
+
+    .microscope{
+      position:relative;
+      margin:0 auto;
+      max-width:720px;
+      aspect-ratio: 16/10;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.96) 0 49%, rgba(30,30,30,.95) 50% 54%, #111 55% 100%);
+      border-radius:20px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      overflow:hidden;
+      border:1px solid #c8ced8;
+    }
+
+    .field{
+      position:relative;
+      width:76%;
+      height:76%;
+      border-radius:50%;
+      overflow:hidden;
+      background:#fff7fb;
+      border:8px solid rgba(40,40,40,.22);
+      box-shadow:inset 0 0 50px rgba(60,20,60,.12);
+    }
+
+    .blurred::after{
+      content:"unscharf";
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      font-size:2rem;
+      font-weight:900;
+      color:rgba(47,29,58,.35);
+      backdrop-filter:blur(4px);
+      background:rgba(255,255,255,.18);
+      z-index:5;
+    }
+
+    .cells{
+      position:absolute;
+      inset:8%;
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap:8px;
+      transform:rotate(-3deg);
+    }
+
+    .cell{
+      position:relative;
+      border:5px solid var(--wall);
+      background:rgba(231,183,214,.45);
+      border-radius:16px;
+      overflow:hidden;
+      box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);
+    }
+
+    .membrane{
+      position:absolute;
+      inset:10px;
+      border:2px dashed rgba(95,36,84,.55);
+      border-radius:12px;
+      pointer-events:none;
+    }
+
+    .protoplast{
+      position:absolute;
+      inset:14px;
+      border-radius:16px;
+      background:rgba(207,91,156,.78);
+      border:2px solid rgba(128,31,93,.8);
+      transition:all .7s ease;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      padding:6px;
+      font-size:.7rem;
+      color:#46152e;
+      font-weight:800;
+    }
+
+    .vac{
+      position:absolute;
+      inset:20%;
+      border-radius:20px;
+      background:rgba(247,215,234,.82);
+      border:1px solid rgba(128,31,93,.45);
+      transition:all .7s ease;
+    }
+
+    .nucleus{
+      position:absolute;
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      background:#6d2877;
+      right:24%;
+      top:28%;
+      transition:all .7s ease;
+      box-shadow:0 0 0 2px rgba(255,255,255,.35);
+    }
+
+    .plasmolysed .protoplast{
+      inset:30px 38px 28px 35px;
+      border-radius:28px;
+      transform:rotate(2deg);
+    }
+    .plasmolysed .vac{inset:34%}
+    .plasmolysed .nucleus{
+      right:36%;
+      top:35%;
+      width:13px;
+      height:13px;
+    }
+
+    .strong .protoplast{
+      inset:40px 50px 38px 48px;
+      border-radius:34px;
+      transform:rotate(-4deg);
+    }
+    .strong .vac{inset:40%}
+    .strong .nucleus{
+      right:42%;
+      top:39%;
+      width:11px;
+      height:11px;
+    }
+
+    .cell-label{
+      position:absolute;
+      font-size:.75rem;
+      background:rgba(255,255,255,.86);
+      border:1px solid var(--line);
+      padding:3px 6px;
+      border-radius:999px;
+      color:#374151;
+      z-index:4;
+    }
+    .label-wall{left:8%;top:7%}
+    .label-proto{left:36%;bottom:10%}
+    .label-vac{right:18%;top:34%}
+
+    .controls{
+      display:grid;
+      gap:13px;
+      margin-top:14px;
+    }
+
+    .sliderBox{
+      background:#f8fafc;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:13px;
+    }
+
+    input[type="range"]{
+      width:100%;
+      accent-color:var(--accent);
+    }
+
+    .pill{
+      display:inline-block;
+      padding:5px 9px;
+      border-radius:999px;
+      font-size:.86rem;
+      font-weight:800;
+      background:#f3eef7;
+      color:#4b235f;
+    }
+
+    .observation{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:13px;
+      background:#fff;
+      margin-top:10px;
+    }
+    .observation strong{color:#2f1d3a}
+
+    .legend{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+      font-size:.9rem;
+      color:var(--muted);
+      margin-top:14px;
+    }
+    @media (max-width:640px){
+      .legend{grid-template-columns:1fr}
+      .cells{gap:5px}
+      .protoplast{font-size:.56rem}
+    }
+    .legend div{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:9px;
+      background:#fbfdff;
+    }
+    .swatch{
+      display:inline-block;
+      width:14px;
+      height:14px;
+      border-radius:4px;
+      margin-right:6px;
+      vertical-align:-2px;
+      border:1px solid rgba(0,0,0,.18);
+    }
+
+    details{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px 14px;
+      background:#fbfdff;
+    }
+    details + details{margin-top:10px}
+    summary{
+      cursor:pointer;
+      font-weight:850;
+      color:#2f1d3a;
+    }
+
+    .quiz{
+      display:grid;
+      gap:14px;
+    }
+
+    .question{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:15px;
+      background:#fff;
+    }
+    .question h3{
+      margin:0 0 10px;
+      font-size:1.02rem;
+    }
+
+    .answers{
+      display:grid;
+      gap:8px;
+    }
+
+    label.answer{
+      display:flex;
+      gap:9px;
+      align-items:flex-start;
+      padding:10px 11px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:#fbfdff;
+      cursor:pointer;
+    }
+    label.answer:hover{background:#f6f8fb}
+
+    .feedback{
+      margin-top:10px;
+      padding:10px 11px;
+      border-radius:12px;
+      display:none;
+      font-weight:650;
+    }
+    .feedback.good{
+      display:block;
+      color:var(--good);
+      background:#eaf6ee;
+      border:1px solid #b7dfc2;
+    }
+    .feedback.bad{
+      display:block;
+      color:var(--bad);
+      background:#fceeee;
+      border:1px solid #f0b8b8;
+    }
+
+    .score{
+      font-weight:850;
+      color:#2f1d3a;
+    }
+
+    footer{
+      text-align:center;
+      color:var(--muted);
+      font-size:.9rem;
+      padding:0 16px 26px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Warum welkt Salat durch Dressing?</h1>
+    <p>
+      Eine Simulation zur Plasmolyse und Deplasmolyse an Zwiebel-Epidermiszellen unter dem Mikroskop.
+    </p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Problemorientierter Einstieg</h2>
+      <div class="content">
+        <div class="problem">
+          <div class="salad" aria-hidden="true"></div>
+          <div>
+            <p>
+              Ein frischer Salat ist zunächst knackig. Wenn das Dressing mit Salz oder Zucker längere Zeit auf den Salatblättern bleibt,
+              werden die Blätter weich und welk.
+            </p>
+            <div class="notice">
+              <strong>Forscherfrage:</strong> Warum verlieren Pflanzenzellen durch eine salz- oder zuckerhaltige Außenlösung Wasser?
+              Untersucht dies modellhaft an Zwiebel-Epidermiszellen.
+            </div>
+            <div class="hypothesisBox">
+              <label for="hypothesis"><strong>Deine Vermutung:</strong> Was passiert mit den Pflanzenzellen im salzigen Dressing?</label>
+              <textarea id="hypothesis" placeholder="Ich vermute, dass ..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Aktive Durchführung: Nasspräparat herstellen</h2>
+        <div class="content experiment">
+          <p class="small">
+            Arbeite die Schritte nacheinander ab. So läuft das Experiment auch im echten Unterricht ab.
+          </p>
+
+          <div class="materialTray" aria-label="Materialien">
+            <div class="material"><div class="icon">🔬</div><div><strong>Mikroskop</strong><br><span class="small">Objekt zunächst bei kleiner Vergrößerung suchen.</span></div></div>
+            <div class="material"><div class="icon">🧅</div><div><strong>Zwiebel-Epidermis</strong><br><span class="small">Dünnes Häutchen von der Innenseite einer Zwiebelschuppe.</span></div></div>
+            <div class="material"><div class="icon">💧</div><div><strong>Wasser</strong><br><span class="small">Hypotonische Außenlösung zur Deplasmolyse.</span></div></div>
+            <div class="material"><div class="icon">🧂</div><div><strong>Kochsalzlösung</strong><br><span class="small">Hypertonische Außenlösung zur Plasmolyse.</span></div></div>
+            <div class="material"><div class="icon">🧫</div><div><strong>Objektträger + Deckglas</strong><br><span class="small">Nasspräparat mit möglichst wenig Luftblasen.</span></div></div>
+            <div class="material"><div class="icon">📄</div><div><strong>Filterpapier</strong><br><span class="small">Zieht die Lösung unter dem Deckglas hindurch.</span></div></div>
+          </div>
+
+          <div class="prepArea">
+            <div class="slideModel" id="slideModel">
+              <div class="slideGlass">
+                <div class="drop" id="dropText">Wasser-<br>tropfen</div>
+                <div class="onionSkin"></div>
+                <div class="coverSlip"></div>
+                <div class="pipette"></div>
+                <div class="paper">Filter-<br>papier</div>
+              </div>
+            </div>
+
+            <ol class="stepList" id="stepList">
+              <li>Gib einen Tropfen Wasser auf den Objektträger.</li>
+              <li>Lege ein dünnes Zwiebelhäutchen glatt in den Wassertropfen.</li>
+              <li>Setze das Deckglas schräg an und senke es langsam ab.</li>
+              <li>Stelle im Mikroskop scharf und beobachte den Ausgangszustand.</li>
+              <li>Gib Kochsalzlösung an eine Deckglaskante.</li>
+              <li>Halte Filterpapier an die gegenüberliegende Kante, damit die Salzlösung unter das Deckglas gezogen wird.</li>
+              <li>Beobachte die Plasmolyse.</li>
+              <li>Ersetze die Salzlösung wieder durch Wasser und beobachte die Deplasmolyse.</li>
+            </ol>
+
+            <div class="actionRow" style="margin-top:12px">
+              <button class="primary" type="button" id="nextStep">Nächsten Schritt ausführen</button>
+              <button class="reset" type="button" id="resetExperiment">Experiment zurücksetzen</button>
+              <span class="pill" id="stepStatus">Noch nicht begonnen</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="card">
+        <h2>Mikroskopische Beobachtung</h2>
+        <div class="content">
+          <div class="microscope" aria-label="Mikroskopisches Sichtfeld mit Zwiebelzellen">
+            <div class="field blurred" id="field">
+              <span class="cell-label label-wall">Zellwand</span>
+              <span class="cell-label label-proto">Protoplast</span>
+              <span class="cell-label label-vac">Vakuole</span>
+              <div class="cells">
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+                <div class="cell"><div class="membrane"></div><div class="protoplast"><div class="vac"></div><div class="nucleus"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="legend">
+            <div><span class="swatch" style="background:var(--wall)"></span><strong>Zellwand:</strong> formstabil, bleibt sichtbar.</div>
+            <div><span class="swatch" style="background:var(--proto)"></span><strong>Protoplast:</strong> lebender Zellinhalt mit Zellmembran.</div>
+            <div><span class="swatch" style="background:var(--vac)"></span><strong>Vakuole:</strong> wasserreicher Zellraum, beeinflusst den Turgor.</div>
+          </div>
+
+          <div class="controls">
+            <div class="sliderBox">
+              <label for="solution"><strong>Außenlösung:</strong> <span id="solutionLabel">noch kein Präparat</span></label>
+              <input id="solution" type="range" min="0" max="100" value="50" disabled />
+              <div class="small">
+                In der Simulation wird der Regler durch deine Versuchsschritte freigeschaltet.
+              </div>
+            </div>
+
+            <div><span class="pill" id="processPill">Noch keine Beobachtung</span></div>
+
+            <div class="observation" id="observation">
+              <strong>Beobachtung:</strong> Stelle zuerst ein realistisches Nasspräparat her.
+            </div>
+            <div class="observation" id="explanation">
+              <strong>Deutung:</strong> Danach kannst du den Zusammenhang zwischen Außenlösung, Osmose und Turgor untersuchen.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card">
+      <h2>Sicherung: Fachliche Hilfen</h2>
+      <div class="content">
+        <details>
+          <summary>Warum ist die Salat-Frage biologisch passend?</summary>
+          <p>
+            Dressing enthält häufig Salz oder Zucker. Dadurch kann die Außenlösung für Pflanzenzellen hypertonisch sein.
+            Wasser diffundiert aus den Zellen heraus. Die Vakuole verliert Wasser, der Turgor sinkt und das Gewebe wirkt schlaff.
+          </p>
+        </details>
+        <details>
+          <summary>Was ist Osmose?</summary>
+          <p>
+            Osmose ist die gerichtete Diffusion von Wasser durch eine semipermeable Membran.
+            Wasser bewegt sich vom Bereich mit niedrigerer Konzentration gelöster Teilchen zum Bereich mit höherer Konzentration gelöster Teilchen.
+          </p>
+        </details>
+        <details>
+          <summary>Was ist Plasmolyse?</summary>
+          <p>
+            Bei der Plasmolyse gibt eine Pflanzenzelle Wasser an eine hypertonische Außenlösung ab.
+            Die Vakuole wird kleiner, der Turgor sinkt und der Protoplast löst sich teilweise von der Zellwand ab.
+          </p>
+        </details>
+        <details>
+          <summary>Was ist Deplasmolyse?</summary>
+          <p>
+            Bei der Deplasmolyse nimmt eine plasmolysierte Zelle wieder Wasser auf.
+            Die Vakuole vergrößert sich, der Turgor steigt und der Protoplast legt sich wieder an die Zellwand an.
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Single-Choice-Fragen nach dem Experiment</h2>
+      <div class="content">
+        <p class="small">Wähle bei jeder Frage genau eine Antwort aus und klicke anschließend auf „Auswerten“.</p>
+        <form class="quiz" id="quiz"></form>
+        <div class="actionRow" style="margin-top:12px">
+          <button class="primary" type="button" id="checkQuiz">Auswerten</button>
+          <button class="reset" type="button" id="resetQuiz">Zurücksetzen</button>
+          <span class="score" id="score"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Biologieunterricht · Problemorientierte Simulation: Osmose an Pflanzenzellen
+  </footer>
+
+  <script>
+    const slideModel = document.getElementById("slideModel");
+    const stepList = [...document.querySelectorAll("#stepList li")];
+    const nextStep = document.getElementById("nextStep");
+    const resetExperiment = document.getElementById("resetExperiment");
+    const stepStatus = document.getElementById("stepStatus");
+    const field = document.getElementById("field");
+    const cells = [...document.querySelectorAll(".cell")];
+    const slider = document.getElementById("solution");
+    const solutionLabel = document.getElementById("solutionLabel");
+    const processPill = document.getElementById("processPill");
+    const observation = document.getElementById("observation");
+    const explanation = document.getElementById("explanation");
+    const dropText = document.getElementById("dropText");
+
+    let currentStep = 0;
+
+    const stepInfo = [
+      {
+        prepClass:"",
+        value:50,
+        label:"noch kein Präparat",
+        pill:"Noch nicht begonnen",
+        obs:"<strong>Beobachtung:</strong> Stelle zuerst ein realistisches Nasspräparat her.",
+        exp:"<strong>Deutung:</strong> Danach kannst du den Zusammenhang zwischen Außenlösung, Osmose und Turgor untersuchen.",
+        blurred:true
+      },
+      {
+        prepClass:"step-drop",
+        value:15,
+        label:"Wasser / hypotonisch",
+        pill:"Wassertropfen vorbereitet",
+        obs:"<strong>Beobachtung:</strong> Auf dem Objektträger befindet sich ein Wassertropfen. Noch sind keine Zwiebelzellen sichtbar.",
+        exp:"<strong>Deutung:</strong> Wasser dient zunächst als Einbettungsmedium für das Nasspräparat.",
+        blurred:true
+      },
+      {
+        prepClass:"step-skin",
+        value:15,
+        label:"Wasser / hypotonisch",
+        pill:"Zwiebelhäutchen liegt im Tropfen",
+        obs:"<strong>Beobachtung:</strong> Das dünne Zwiebelhäutchen liegt im Wassertropfen. Es muss möglichst glatt liegen.",
+        exp:"<strong>Deutung:</strong> Nur ein sehr dünnes Präparat lässt sich unter dem Mikroskop gut durchleuchten und scharf stellen.",
+        blurred:true
+      },
+      {
+        prepClass:"step-cover",
+        value:15,
+        label:"Wasser / hypotonisch",
+        pill:"Deckglas aufgesetzt",
+        obs:"<strong>Beobachtung:</strong> Das Deckglas liegt auf. Luftblasen sollten möglichst vermieden werden.",
+        exp:"<strong>Deutung:</strong> Das Deckglas hält das Präparat flach und schützt Objektiv und Präparat.",
+        blurred:true
+      },
+      {
+        prepClass:"step-cover",
+        value:20,
+        label:"Wasser / hypotonisch",
+        pill:"Ausgangszustand scharf gestellt",
+        obs:"<strong>Beobachtung:</strong> Die Zwiebelzellen sind sichtbar. Der Protoplast liegt eng an der Zellwand an; die Vakuole ist groß.",
+        exp:"<strong>Deutung:</strong> In Wasser nimmt die Pflanzenzelle Wasser auf oder bleibt prall. Der Turgor ist hoch.",
+        blurred:false
+      },
+      {
+        prepClass:"step-salt",
+        value:75,
+        label:"Kochsalzlösung / hypertonisch",
+        pill:"Salzlösung an Deckglaskante",
+        obs:"<strong>Beobachtung:</strong> Die Salzlösung wird an eine Kante des Deckglases gegeben. Im Sichtfeld kann sich die Veränderung verzögert zeigen.",
+        exp:"<strong>Deutung:</strong> Die Lösung muss erst unter das Deckglas gelangen, bevor sie die Zellen vollständig umgibt.",
+        blurred:false
+      },
+      {
+        prepClass:"step-pull",
+        value:88,
+        label:"Kochsalzlösung / hypertonisch",
+        pill:"Salzlösung eingezogen",
+        obs:"<strong>Beobachtung:</strong> Durch das Filterpapier wird die Salzlösung unter dem Deckglas hindurchgezogen.",
+        exp:"<strong>Deutung:</strong> Das Präparat wird nun von einer hypertonischen Außenlösung umgeben.",
+        blurred:false
+      },
+      {
+        prepClass:"step-pull",
+        value:95,
+        label:"stark hypertonisch",
+        pill:"Plasmolyse sichtbar",
+        obs:"<strong>Beobachtung:</strong> Der Protoplast schrumpft deutlich. Zwischen Zellwand und Protoplast entsteht ein sichtbarer Abstand.",
+        exp:"<strong>Deutung:</strong> Wasser verlässt die Zelle osmotisch. Die Vakuole wird kleiner, der Turgor sinkt und der Protoplast löst sich von der Zellwand ab.",
+        blurred:false
+      },
+      {
+        prepClass:"step-water",
+        value:15,
+        label:"Wasser / hypotonisch",
+        pill:"Deplasmolyse",
+        obs:"<strong>Beobachtung:</strong> Nach dem Einziehen von Wasser vergrößert sich der Zellinhalt wieder. Der Protoplast legt sich erneut an die Zellwand an.",
+        exp:"<strong>Deutung:</strong> Wasser strömt durch Osmose zurück in die Zelle. Die Vakuole vergrößert sich und der Turgor steigt.",
+        blurred:false
+      }
+    ];
+
+    function updateCells(value){
+      cells.forEach(c => c.classList.remove("plasmolysed", "strong"));
+      if(value > 85){
+        cells.forEach(c => c.classList.add("plasmolysed", "strong"));
+      } else if(value > 65){
+        cells.forEach(c => c.classList.add("plasmolysed"));
+      }
+    }
+
+    function renderStep(){
+      const info = stepInfo[currentStep];
+      slideModel.className = "slideModel " + info.prepClass;
+      dropText.innerHTML = currentStep >= 5 && currentStep <= 7 ? "Salz-<br>lösung" : "Wasser-<br>tropfen";
+      slider.value = info.value;
+      solutionLabel.textContent = info.label;
+      processPill.textContent = info.pill;
+      stepStatus.textContent = currentStep === 0 ? "Noch nicht begonnen" : `Schritt ${Math.min(currentStep, 8)} von 8`;
+      observation.innerHTML = info.obs;
+      explanation.innerHTML = info.exp;
+      field.classList.toggle("blurred", info.blurred);
+      updateCells(info.value);
+
+      stepList.forEach((li, index) => {
+        li.classList.remove("active", "done");
+        if(index < currentStep) li.classList.add("done");
+        if(index === currentStep && currentStep < 8) li.classList.add("active");
+      });
+
+      nextStep.disabled = currentStep >= 8;
+      nextStep.textContent = currentStep >= 8 ? "Experiment abgeschlossen" : "Nächsten Schritt ausführen";
+      slider.disabled = currentStep < 4;
+    }
+
+    nextStep.addEventListener("click", () => {
+      if(currentStep < 8){
+        currentStep += 1;
+        renderStep();
+      }
+    });
+
+    resetExperiment.addEventListener("click", () => {
+      currentStep = 0;
+      renderStep();
+    });
+
+    slider.addEventListener("input", e => {
+      const value = Number(e.target.value);
+      updateCells(value);
+
+      if(value < 35){
+        solutionLabel.textContent = "hypotonisch";
+        processPill.textContent = "Deplasmolyse / hoher Turgor";
+        observation.innerHTML = "<strong>Beobachtung:</strong> Der Protoplast liegt eng an der Zellwand an. Die Vakuole ist vergrößert; der Zellinhalt wirkt prall.";
+        explanation.innerHTML = "<strong>Deutung:</strong> Durch Osmose strömt Wasser in die Zelle. Der Turgor steigt.";
+      } else if(value <= 65){
+        solutionLabel.textContent = "annähernd isotonisch";
+        processPill.textContent = "kaum Netto-Wassertransport";
+        observation.innerHTML = "<strong>Beobachtung:</strong> Der Protoplast liegt weitgehend an der Zellwand an. Es ist kein deutlicher Abstand zwischen Zellwand und Protoplast erkennbar.";
+        explanation.innerHTML = "<strong>Deutung:</strong> Es findet kein deutlich gerichteter Netto-Wassertransport statt.";
+      } else if(value <= 85){
+        solutionLabel.textContent = "hypertonisch";
+        processPill.textContent = "beginnende Plasmolyse";
+        observation.innerHTML = "<strong>Beobachtung:</strong> Der Protoplast schrumpft. Zwischen Zellwand und Protoplast entsteht ein sichtbarer Abstand.";
+        explanation.innerHTML = "<strong>Deutung:</strong> Wasser verlässt die Zelle durch die semipermeable Biomembran. Die Vakuole wird kleiner und der Turgor sinkt.";
+      } else {
+        solutionLabel.textContent = "stark hypertonisch";
+        processPill.textContent = "starke Plasmolyse";
+        observation.innerHTML = "<strong>Beobachtung:</strong> Der Protoplast ist deutlich zusammengezogen und hat sich stark von der Zellwand abgelöst.";
+        explanation.innerHTML = "<strong>Deutung:</strong> Die Außenlösung enthält deutlich mehr gelöste Teilchen als das Zellinnere. Wasser diffundiert aus der Zelle.";
+      }
+    });
+
+    const questions = [
+      {
+        q: "Warum kann Salat durch salz- oder zuckerhaltiges Dressing welk werden?",
+        options: [
+          "Die Außenlösung ist hypertonisch; Wasser diffundiert aus den Pflanzenzellen heraus.",
+          "Die Außenlösung ist hypotonisch; Wasser diffundiert verstärkt in die Pflanzenzellen hinein.",
+          "Die Zellwände lösen sich vollständig im Dressing auf.",
+          "Die Pflanzenzellen betreiben durch Salz mehr Fotosynthese."
+        ],
+        correct: 0,
+        exp: "Richtig: Salz oder Zucker erhöhen die Konzentration gelöster Teilchen außen. Dadurch kann Wasser osmotisch aus den Zellen austreten."
+      },
+      {
+        q: "Welcher Schritt macht die Durchführung besonders realistisch?",
+        options: [
+          "Die Salzlösung wird an eine Deckglaskante gegeben und mit Filterpapier unter dem Deckglas hindurchgezogen.",
+          "Die Zellen werden ohne Objektträger direkt auf das Mikroskopobjektiv gelegt.",
+          "Das Deckglas wird nach dem Scharfstellen zerbrochen.",
+          "Die Zwiebelzellen werden vor der Beobachtung gekocht."
+        ],
+        correct: 0,
+        exp: "Richtig: Im echten Versuch kann man eine neue Lösung seitlich an das Deckglas geben und mit Filterpapier durch das Präparat ziehen."
+      },
+      {
+        q: "Was ist bei der Plasmolyse unter dem Mikroskop typisch zu beobachten?",
+        options: [
+          "Die Zellwand schrumpft stark und verschwindet.",
+          "Der Protoplast löst sich teilweise von der Zellwand ab.",
+          "Die Zelle platzt, weil zu viel Wasser einströmt.",
+          "Die Zellwand ersetzt die Vakuole."
+        ],
+        correct: 1,
+        exp: "Richtig: Die Zellwand bleibt formstabil. Der Protoplast schrumpft und hebt sich von der Zellwand ab."
+      },
+      {
+        q: "Welche Aussage beschreibt Osmose fachlich korrekt?",
+        options: [
+          "Osmose ist die Diffusion von Wasser durch eine semipermeable Membran.",
+          "Osmose ist der aktive Transport von Salzteilchen durch die Zellwand.",
+          "Osmose ist die Neubildung einer Zellwand.",
+          "Osmose ist die Vermehrung von Zellen durch Zellteilung."
+        ],
+        correct: 0,
+        exp: "Richtig: Osmose bezeichnet die gerichtete Diffusion von Wasser durch eine semipermeable Membran."
+      },
+      {
+        q: "Was geschieht mit dem Turgor während der Plasmolyse?",
+        options: [
+          "Er nimmt ab, weil Wasser aus der Zelle austritt.",
+          "Er nimmt zu, weil die Zellwand mehr Druck erzeugt.",
+          "Er bleibt immer unverändert.",
+          "Er entsteht nur in Tierzellen."
+        ],
+        correct: 0,
+        exp: "Richtig: Wenn Wasser austritt, sinkt der Druck des Zellinhalts auf die Zellwand. Der Turgor nimmt ab."
+      },
+      {
+        q: "Welche Lösung eignet sich, um eine plasmolysierte Zelle wieder zu deplasmolysieren?",
+        options: [
+          "Eine stark konzentrierte Salzlösung.",
+          "Eine hypotonische Lösung, zum Beispiel Wasser.",
+          "Eine noch konzentriertere Zuckerlösung.",
+          "Eine Lösung, die die Zellwand auflöst."
+        ],
+        correct: 1,
+        exp: "Richtig: In einer hypotonischen Außenlösung strömt Wasser osmotisch zurück in die Zelle."
+      },
+      {
+        q: "Warum bleibt die Zellwand während der Plasmolyse weitgehend formstabil?",
+        options: [
+          "Weil die Zellwand relativ starr ist und nicht zum lebenden Protoplasten gehört.",
+          "Weil die Zellwand aus derselben Flüssigkeit wie die Vakuole besteht.",
+          "Weil die Zellwand aktiv Wasser zurückpumpt.",
+          "Weil die Zellwand nur bei Tierzellen vorkommt."
+        ],
+        correct: 0,
+        exp: "Richtig: Die Zellwand ist eine stabile Struktur. Sichtbar verändert sich vor allem der Protoplast."
+      },
+      {
+        q: "Welche Beobachtung spricht für eine erfolgreiche Deplasmolyse?",
+        options: [
+          "Der Protoplast legt sich wieder an die Zellwand an.",
+          "Die Zellwand verschwindet vollständig.",
+          "Der Zellkern wird aus der Zelle herausgedrückt.",
+          "Die Zelle verliert weiter Wasser und schrumpft stärker."
+        ],
+        correct: 0,
+        exp: "Richtig: Bei der Deplasmolyse nimmt die Zelle wieder Wasser auf. Der Protoplast nähert sich der Zellwand erneut an."
+      }
+    ];
+
+    const quiz = document.getElementById("quiz");
+
+    function renderQuiz(){
+      quiz.innerHTML = "";
+      questions.forEach((item, index) => {
+        const box = document.createElement("section");
+        box.className = "question";
+        box.innerHTML = `
+          <h3>${index + 1}. ${item.q}</h3>
+          <div class="answers">
+            ${item.options.map((option, i) => `
+              <label class="answer">
+                <input type="radio" name="q${index}" value="${i}">
+                <span>${option}</span>
+              </label>
+            `).join("")}
+          </div>
+          <div class="feedback" id="fb${index}"></div>
+        `;
+        quiz.appendChild(box);
+      });
+    }
+
+    function checkQuiz(){
+      let score = 0;
+      questions.forEach((item, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        const fb = document.getElementById(`fb${index}`);
+        fb.className = "feedback";
+        if(!selected){
+          fb.classList.add("bad");
+          fb.textContent = "Noch keine Antwort ausgewählt.";
+          return;
+        }
+        if(Number(selected.value) === item.correct){
+          score++;
+          fb.classList.add("good");
+          fb.textContent = item.exp;
+        } else {
+          fb.classList.add("bad");
+          fb.textContent = "Leider falsch. " + item.exp;
+        }
+      });
+      document.getElementById("score").textContent = `Ergebnis: ${score} von ${questions.length} Punkten`;
+    }
+
+    function resetQuiz(){
+      document.querySelectorAll("input[type='radio']").forEach(r => r.checked = false);
+      document.querySelectorAll(".feedback").forEach(fb => {
+        fb.className = "feedback";
+        fb.textContent = "";
+      });
+      document.getElementById("score").textContent = "";
+    }
+
+    document.getElementById("checkQuiz").addEventListener("click", checkQuiz);
+    document.getElementById("resetQuiz").addEventListener("click", resetQuiz);
+
+    renderQuiz();
+    renderStep();
+  </script>
+</body>
+</html>
